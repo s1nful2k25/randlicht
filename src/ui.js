@@ -104,7 +104,7 @@ window.receive=m=>{
     if(valid()&&hasSaved)message(valid(),true);
   }else if(m.event==='startup'){
     by('autostart').checked=m.on;by('autostart').disabled=false;
-    message(m.on?'Startet bei der Anmeldung minimiert mit dem letzten Profil.':'Autostart deaktiviert.',false,4000);
+    message(m.on?'Startet bei der Anmeldung im Hintergrund mit dem letzten Profil.':'Autostart deaktiviert.',false,4000);
   }else if(m.event==='saved'&&m.rev===rev){
     dirty=false;hasSaved=true;saveLabel('Lokal gespeichert · Randlicht.json');
   }else if(m.event==='status'){

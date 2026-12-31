@@ -145,3 +145,48 @@ void rl_observe(void (*cb)(uint8_t,bool)) {
     [c addObserverForName:NSWorkspaceScreensDidWakeNotification object:nil queue:nil
         usingBlock:^(NSNotification *note){cb(2,false);}];
 }
+
+// Keep the menu target and status item alive for the lifetime of the app.
+@interface RLStatus : NSObject
+@property(strong) NSStatusItem *item;
+@property(strong) NSMenuItem *toggle;
+@end
+static RLStatus *statusItem;
+static void (*rlCommand)(int);
+@implementation RLStatus
+- (void)selectItem:(NSMenuItem *)sender {
+    if (sender.tag == 1) [NSApp activateIgnoringOtherApps:YES];
+    rlCommand((int)sender.tag);
+}
+- (NSMenuItem *)add:(NSString *)title tag:(NSInteger)tag {
+    NSMenuItem *item = [self.item.menu addItemWithTitle:title
+                        action:@selector(selectItem:) keyEquivalent:@""];
+    item.target = self;
+    item.tag = tag;
+    return item;
+}
+@end
+bool rl_tray(void (*command)(int)) {
+    rlCommand = command;
+    statusItem = [RLStatus new];
+    statusItem.item = [NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength];
+    NSStatusBarButton *button = statusItem.item.button;
+    if (!button) return false;
+    button.image = [NSImage imageWithSystemSymbolName:@"display" accessibilityDescription:@"Randlicht"];
+    if (!button.image) button.title = @"Randlicht";
+    button.toolTip = @"Randlicht";
+    statusItem.item.menu = [NSMenu new];
+    [statusItem add:@"Randlicht öffnen" tag:1];
+    statusItem.toggle = [statusItem add:@"Live starten" tag:2];
+    [statusItem.item.menu addItem:NSMenuItem.separatorItem];
+    [statusItem add:@"Beenden" tag:3];
+    [NSNotificationCenter.defaultCenter addObserverForName:NSWindowDidMiniaturizeNotification
+        object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note){
+            NSWindow *window = note.object;
+            if ([window.title isEqualToString:@"Randlicht"]) rlCommand(4);
+        }];
+    return true;
+}
+void rl_running(bool running) {
+    statusItem.toggle.title = running ? @"Ausgabe stoppen" : @"Live starten";
+}

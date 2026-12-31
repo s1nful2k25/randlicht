@@ -11,6 +11,7 @@ mod platform;
 mod platform;
 mod power;
 mod startup;
+mod tray;
 use config::{list, number, setup, Settings};
 use light::*;
 use platform::{Capture, Timer};

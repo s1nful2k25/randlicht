@@ -14,7 +14,7 @@ version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
 sed "s/@VERSION@/$version/g" macos/Info.plist > "$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"
 lipo -create target/{aarch64,x86_64}-apple-darwin/release/randlicht -output "$binary"
-lipo -verify_arch arm64 x86_64 "$binary"
+lipo "$binary" -verify_arch arm64 x86_64
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict --verbose "$app"
 "$binary" --help

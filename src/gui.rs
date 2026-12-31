@@ -1,4 +1,5 @@
 use super::{power, prepare, publish, run, startup, Result, Screen, Settings, Strip, STOP};
+use crate::tray::{self, Action};
 use serde_json::json;
 use std::{path::PathBuf, sync::atomic::Ordering};
 use tao::{
@@ -10,6 +11,7 @@ use tao::{
 use wry::{WebContext, WebViewBuilder};
 
 enum Message {
+    Tray(Action),
     Request(String),
     Report(String),
     Done(Option<String>),
@@ -50,6 +52,7 @@ pub fn open(path: PathBuf, mut screens: Vec<Screen>, auto: bool) -> Result<()> {
     let input = proxy.clone();
     let window = WindowBuilder::new()
         .with_title("Randlicht")
+        .with_visible(!auto)
         .with_inner_size(LogicalSize::new(1024., 828.))
         .with_min_inner_size(LogicalSize::new(540., 520.))
         .with_theme(Some(Theme::Dark))
@@ -77,6 +80,20 @@ pub fn open(path: PathBuf, mut screens: Vec<Screen>, auto: bool) -> Result<()> {
         })
         .build(&window)?;
 
+    let menu = proxy.clone();
+    let has_icon = tray::install(&window, move |a| {
+        let _ = menu.send_event(Message::Tray(a));
+    });
+    #[cfg(target_os = "macos")]
+    let event_loop = {
+        use tao::platform::macos::{ActivationPolicy, EventLoopExtMacOS};
+        let mut event_loop = event_loop;
+        if has_icon {
+            event_loop.set_activation_policy(ActivationPolicy::Accessory);
+            event_loop.set_dock_visibility(false);
+        }
+        event_loop
+    };
     let start = move |c: Settings, displays: Vec<Screen>, mode: &'static str| -> Result<()> {
         let target = proxy.clone();
         prepare(&c);
@@ -96,10 +113,13 @@ pub fn open(path: PathBuf, mut screens: Vec<Screen>, auto: bool) -> Result<()> {
     let mut persisted = saved;
     let mut last_status = String::new();
     if auto {
-        // WebView2 needs a valid client area when its controller is created.
-        window.set_minimized(true);
+        if !has_icon {
+            window.set_visible(true);
+            window.set_minimized(true);
+        }
         start(current.clone(), screens.clone(), "--run")?;
     }
+    tray::running(auto);
     event_loop.run(move|event,_,flow|{
         *flow=ControlFlow::Wait;
         if let Some(t)=deadline{
@@ -115,7 +135,28 @@ pub fn open(path: PathBuf, mut screens: Vec<Screen>, auto: bool) -> Result<()> {
             }
         };
         match event {
-            Event::WindowEvent{event:WindowEvent::CloseRequested,..}=>{
+            Event::UserEvent(Message::Tray(Action::Show)) if !closing=>{
+                window.set_visible(true);
+                window.set_minimized(false);
+                window.set_focus();
+            }
+            Event::UserEvent(Message::Tray(Action::Toggle)) if !closing=>{
+                if running {STOP.store(true,Ordering::Relaxed);}
+                else if persisted {
+                    refresh(&mut screens);
+                    last_status.clear();
+                    match start(current.clone(),screens.clone(),"--run"){
+                        Ok(())=>{running=true;tray::running(true);emit(json!({"event":"running"}));}
+                        Err(e)=>{window.set_visible(true);emit(json!({"event":"error","message":e.to_string(),"running":false}));}
+                    }
+                }else{window.set_visible(true);window.set_focus();}
+            }
+            Event::WindowEvent{event:WindowEvent::CloseRequested,..}
+            | Event::UserEvent(Message::Tray(Action::Hide)) if tray::active() && !closing=>{
+                window.set_visible(false);
+            }
+            Event::WindowEvent{event:WindowEvent::CloseRequested,..}
+            | Event::UserEvent(Message::Tray(Action::Quit))=>{
                 STOP.store(true,Ordering::Relaxed);
                 if running && !closing{
                     closing=true;window.set_visible(false);
@@ -163,6 +204,7 @@ pub fn open(path: PathBuf, mut screens: Vec<Screen>, auto: bool) -> Result<()> {
                     last_status.clear();
                     start(c,screens.clone(),mode)?;
                     running=true;
+                    tray::running(true);
                     Ok(())
                 };
                 if let Err(e)=handle(){emit(json!({"event":"error","message":e.to_string(),"running":running}));}
@@ -174,6 +216,7 @@ pub fn open(path: PathBuf, mut screens: Vec<Screen>, auto: bool) -> Result<()> {
             }
             Event::UserEvent(Message::Done(err))=>{
                 running=false;
+                tray::running(false);
                 if closing{*flow=ControlFlow::Exit;}
                 else{emit(json!({"event":"done","message":err}));}
             }

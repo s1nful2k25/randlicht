@@ -51,6 +51,9 @@ pub fn observe(window: &tao::window::Window) -> Result<()> {
         _: usize,
         _: usize,
     ) -> isize {
+        if crate::tray::handle(HWND(hwnd as _), msg, wp, lp) {
+            return 0;
+        }
         if msg == WM_POWERBROADCAST {
             match wp as u32 {
                 PBT_APMSUSPEND => signal(1, true),

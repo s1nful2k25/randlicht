@@ -1,17 +1,25 @@
-# Randlicht 0.3.1
+# Randlicht 0.4.0
 
 Live-Ambilight für einen oder zwei Monitore an einem WLED-Controller. Du brauchst die lokale IPv4-Adresse des Controllers und die Anzahl der **einzeln adressierbaren LEDs pro Seite**. Bei Streifen mit Gruppen zählt eine gemeinsam angesteuerte Gruppe als eine LED.
 
 ## Schnellstart
 
-Öffne **Randlicht.exe** unter Windows. Nach der Einrichtung reicht bei jedem Start ein Klick auf **Live starten**. Du kannst das Fenster minimieren. **Stoppen** oder das Schließen des Fensters beendet die Ausgabe.
+Öffne **Randlicht.exe** unter Windows. Nach der Einrichtung reicht bei jedem Start ein Klick auf **Live starten**. Beim Minimieren oder Schließen des Fensters läuft die Ausgabe im Hintergrund weiter. Mit **Stoppen** hältst du die Ausgabe an.
 
 - Trage die WLED-Adresse ein und wähle einen oder zwei Ausgänge. Die Monitorauswahl steht direkt neben jedem Ausgang. Beim Tausch der Monitore wechselt die andere Zuordnung mit.
 - Klicke auf die Zahlen rund um die beiden Illustrationen, um die LED-Anzahl je Seite zu ändern. Eine 0 lässt die Seite frei. Die farbigen Punkte markieren die bestückten Seiten. Die Illustrationen sind Beispielbilder.
 - Klicke auf einen der vier Eckpunkte, um die erste LED festzulegen. Ein Klick setzt den Versatz auf 0. Stelle die Laufrichtung und bei Bedarf den Versatz ein. Der kleine Pfeil folgt der ersten LED.
 - Unter **Profil anpassen** findest du Bildrate, Randtiefe, Glättung, Schwarzschwelle und den lokalen Leistungstest. Die Helligkeit lässt sich je Ausgang auch während der Übertragung ändern.
-- Die Statuszeile unten rechts bestätigt das Speichern. Gültige Einstellungen werden automatisch in **Randlicht.json** neben der Anwendung gespeichert. Leere oder ungültige Eingaben werden nicht übernommen. Die bisherige **Randlicht.ini** wird beim ersten Start eingelesen, wenn die JSON-Datei fehlt. Sie bleibt unverändert. Danach gilt die JSON-Datei.
-- Zum Umziehen auf einen anderen Rechner die JSON-Datei neben das Programm kopieren und die Bildschirmzuordnung prüfen. Das ZIP enthält keine persönliche WLED-Adresse.
+- Die Statuszeile unten rechts bestätigt das Speichern. Gültige Einstellungen werden automatisch in **Randlicht.json** gespeichert. Unter Windows liegt sie neben der EXE, für die Mac-App im Benutzerordner unter `Library/Application Support/Randlicht`. Leere oder ungültige Eingaben werden nicht übernommen. Die bisherige **Randlicht.ini** wird beim ersten Start eingelesen, wenn die JSON-Datei fehlt. Sie bleibt unverändert. Danach gilt die JSON-Datei.
+- Zum Umziehen auf einen anderen Rechner die JSON-Datei in den jeweiligen Konfigurationsordner kopieren und die Bildschirmzuordnung prüfen. Das ZIP enthält keine persönliche WLED-Adresse.
+
+## Infobereich und Menüleiste
+
+**Windows** zeigt das Randlicht-Symbol neben der Uhr oder unter dem Pfeil für ausgeblendete Symbole. Ein Linksklick öffnet das Fenster, ein Rechtsklick das Menü. Ein erneuter Start der EXE zeigt das bestehende Fenster. Bei laufendem Autostart bleibt die Taskleiste frei.
+
+**macOS** zeigt ein Monitor-Symbol in der Menüleiste. Öffne es, um Randlicht zu steuern.
+
+Auf beiden Plattformen bietet das Menü **Randlicht öffnen**, **Live starten** bzw. **Ausgabe stoppen** und **Beenden**. Wenn das System kein Symbol bereitstellen kann, beendet das Schließen des Fensters die App. Nach einem manuellen Stopp startet das Aufwachen die Ausgabe nicht von selbst.
 
 ## Profile
 
@@ -32,7 +40,7 @@ Die Montage ist für alle Profile gleich. Sie umfasst Controller-Adresse, Monito
 
 ## Autostart und Standby
 
-Der Schalter **Autostart** registriert den aktuellen Programmpfad für dein Benutzerkonto. Randlicht startet bei der Anmeldung minimiert mit dem zuletzt aktiven Profil und beginnt die Liveübertragung. Eine normale manuelle Öffnung startet im Bereitschaftsmodus. Halte die EXE und ihre JSON-Datei gemeinsam im selben Ordner. Wenn du das Programm verschiebst, schalte den Autostart vor dem Umzug aus und am neuen Ort wieder ein.
+Der Schalter **Autostart** registriert den aktuellen Programmpfad für dein Benutzerkonto. Randlicht startet bei der Anmeldung im Hintergrund mit dem zuletzt aktiven Profil und beginnt die Liveübertragung. Eine normale manuelle Öffnung startet im Bereitschaftsmodus. Halte die EXE und ihre JSON-Datei gemeinsam im selben Ordner. Wenn du das Programm verschiebst, schalte den Autostart vor dem Umzug aus und am neuen Ort wieder ein.
 
 - Windows verwendet den Eintrag `Randlicht` unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Der Desktop wird nach der Anmeldung verfügbar.
 - Auf dem Mac richtet der Schalter einen Benutzer-LaunchAgent in `~/Library/LaunchAgents/local.randlicht.plist` ein. Zuerst muss die Bildschirmaufnahme erlaubt sein. Auf beiden Systemen ist der tatsächliche Autostart im Betriebssystem hinterlegt.
@@ -110,7 +118,7 @@ Die grafische Oberfläche wird ohne Startoptionen geöffnet. Für das Konsolenme
 
 | Option | Funktion |
 |---|---|
-| `--autostart` | Fenster minimiert öffnen und letztes Profil live starten |
+| `--autostart` | Im Hintergrund mit dem letzten Profil live starten |
 | `--enable-autostart` | Automatischen Start für dieses Benutzerkonto einrichten |
 | `--disable-autostart` | Automatischen Start deaktivieren |
 | `--list` | Bildschirme anzeigen |
