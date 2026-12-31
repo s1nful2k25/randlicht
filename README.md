@@ -49,11 +49,15 @@ On Windows, left-click the tray icon to open settings or right-click for the men
 
 During live playback, Randlicht temporarily turns off the WLED background effect. When the computer or displays sleep, the stream pauses and the LEDs go dark by the WLED real-time timeout. Randlicht reconnects on wake if streaming was active. A manual stop stays in effect. Quitting normally restores a previously enabled background effect. After a crash it can remain off.
 
+### Memory use in the background
+
+Since v0.4.1, signing in with autostart enabled leaves the settings web view unloaded. Opening settings creates the web view on demand. Closing or minimizing the window releases it while capture, streaming and the tray menu continue running. Reopening settings restores the current profile and stream status.
+
 ## Performance and privacy
 
 Rust handles sampling, color filtering and DDP output. Windows uses a Direct3D compute shader with Desktop Duplication. macOS uses ScreenCaptureKit and downsized frames. Randlicht averages 64 samples per LED. It does not save screenshots. Only the LED colors, DDP control data and local WLED state requests go to the controller.
 
-- The v0.4.0 Windows executable is about **850 KiB**. The universal Mac ZIP is about **1 MiB**. The interface uses the system web view, which also consumes memory at runtime.
+- The Windows executable is about **850 KiB**. The universal Mac ZIP is about **1 MiB**. The interface uses the system web view, which also consumes memory at runtime.
 - At 60 FPS the frame interval is **16.7 ms**. With 180 LEDs the RGB values and DDP header take 550 bytes per frame, or about **33 kB/s** before network overhead.
 - Run **Profil anpassen → Leistung testen** for a five-second benchmark on your displays. It measures local processing of new frames. Total latency also includes capture timing, networking, WLED processing and LED refresh. Static desktops may only produce a single new frame.
 

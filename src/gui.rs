@@ -25,6 +25,38 @@ struct Request {
     rev: u64,
 }
 
+// Drop the browser before its context. The native window remains the
+// message target for tray commands and power notifications.
+type Panel = (wry::WebView, WebContext);
+fn load_panel(
+    window: &tao::window::Window,
+    input: tao::event_loop::EventLoopProxy<Message>,
+) -> Result<Panel> {
+    let html = include_str!("ui.html")
+        .replace("/*CSS*/", include_str!("ui.css"))
+        .replace("/*APP*/", include_str!("ui.js"));
+    let data_dir = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir)
+        .join("Randlicht")
+        .join("WebView");
+    let mut context = WebContext::new(Some(data_dir));
+    let view = WebViewBuilder::new_with_web_context(&mut context)
+        .with_incognito(true)
+        .with_background_color((15, 18, 23, 255))
+        .with_html(html)
+        .with_navigation_handler({
+            let first = std::cell::Cell::new(true);
+            move |url| first.replace(false) || url == "about:blank"
+        })
+        .with_ipc_handler(move |req| {
+            let _ = input.send_event(Message::Request(req.into_body()));
+        })
+        .build(window)?;
+
+    Ok((view, context))
+}
+
 pub fn open(path: PathBuf, mut screens: Vec<Screen>, auto: bool) -> Result<()> {
     #[cfg(windows)]
     if super::platform::already_open(auto) {
@@ -58,28 +90,6 @@ pub fn open(path: PathBuf, mut screens: Vec<Screen>, auto: bool) -> Result<()> {
         .with_theme(Some(Theme::Dark))
         .build(&event_loop)?;
     power::observe(&window)?;
-    let html = include_str!("ui.html")
-        .replace("/*CSS*/", include_str!("ui.css"))
-        .replace("/*APP*/", include_str!("ui.js"));
-    let data_dir = std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
-        .join("Randlicht")
-        .join("WebView");
-    let mut context = WebContext::new(Some(data_dir));
-    let view = WebViewBuilder::new_with_web_context(&mut context)
-        .with_incognito(true)
-        .with_background_color((15, 18, 23, 255))
-        .with_html(html)
-        .with_navigation_handler({
-            let first = std::cell::Cell::new(true);
-            move |url| first.replace(false) || url == "about:blank"
-        })
-        .with_ipc_handler(move |req| {
-            let _ = input.send_event(Message::Request(req.into_body()));
-        })
-        .build(&window)?;
-
     let menu = proxy.clone();
     let has_icon = tray::install(&window, move |a| {
         let _ = menu.send_event(Message::Tray(a));
@@ -94,6 +104,12 @@ pub fn open(path: PathBuf, mut screens: Vec<Screen>, auto: bool) -> Result<()> {
         }
         event_loop
     };
+    let mut panel = if auto && has_icon {
+        None
+    } else {
+        Some(load_panel(&window, input.clone())?)
+    };
+    let mut current_mode = "live";
     let start = move |c: Settings, displays: Vec<Screen>, mode: &'static str| -> Result<()> {
         let target = proxy.clone();
         prepare(&c);
@@ -126,8 +142,8 @@ pub fn open(path: PathBuf, mut screens: Vec<Screen>, auto: bool) -> Result<()> {
             if std::time::Instant::now()>=t{*flow=ControlFlow::Exit;return;}
             *flow=ControlFlow::WaitUntil(t);
         }
-        let _retain=(&window,&context);
-        let emit=|data:serde_json::Value|{let _=view.evaluate_script(&format!("window.receive({data})"));};
+
+        let emit=|data:serde_json::Value|{if let Some((view,_))=&panel {let _=view.evaluate_script(&format!("window.receive?.({data})"));}};
         let refresh=|dest:&mut Vec<Screen>|{
             if let Ok(mut list)=crate::platform::screens(){
                 list.sort_by_key(|s|(s.x,s.y,s.id));
@@ -136,8 +152,23 @@ pub fn open(path: PathBuf, mut screens: Vec<Screen>, auto: bool) -> Result<()> {
         };
         match event {
             Event::UserEvent(Message::Tray(Action::Show)) if !closing=>{
-                window.set_visible(true);
                 window.set_minimized(false);
+                if panel.is_none(){
+                    refresh(&mut screens);
+                    match load_panel(&window,input.clone()){
+                        Ok(new_panel)=>panel=Some(new_panel),
+                        Err(e)=>{
+                            eprintln!("Randlicht: {e}");
+                            #[cfg(windows)]
+                            unsafe {
+                                use windows::{core::{w,HSTRING},Win32::UI::WindowsAndMessaging::*};
+                                let _=MessageBoxW(None,&HSTRING::from(format!("Oberfläche konnte nicht starten. Bitte erneut öffnen.\n{e}")),w!("Randlicht"),MB_ICONERROR);
+                            }
+                            return;
+                        }
+                    }
+                }
+                window.set_visible(true);
                 window.set_focus();
             }
             Event::UserEvent(Message::Tray(Action::Toggle)) if !closing=>{
@@ -146,14 +177,15 @@ pub fn open(path: PathBuf, mut screens: Vec<Screen>, auto: bool) -> Result<()> {
                     refresh(&mut screens);
                     last_status.clear();
                     match start(current.clone(),screens.clone(),"--run"){
-                        Ok(())=>{running=true;tray::running(true);emit(json!({"event":"running"}));}
-                        Err(e)=>{window.set_visible(true);emit(json!({"event":"error","message":e.to_string(),"running":false}));}
+                        Ok(())=>{current_mode="live";running=true;tray::running(true);emit(json!({"event":"running"}));}
+                        Err(e)=>{let _=input.send_event(Message::Tray(Action::Show));emit(json!({"event":"error","message":e.to_string(),"running":false}));}
                     }
-                }else{window.set_visible(true);window.set_focus();}
+                }else{let _=input.send_event(Message::Tray(Action::Show));}
             }
             Event::WindowEvent{event:WindowEvent::CloseRequested,..}
             | Event::UserEvent(Message::Tray(Action::Hide)) if tray::active() && !closing=>{
                 window.set_visible(false);
+                drop(panel.take());
             }
             Event::WindowEvent{event:WindowEvent::CloseRequested,..}
             | Event::UserEvent(Message::Tray(Action::Quit))=>{
@@ -170,7 +202,7 @@ pub fn open(path: PathBuf, mut screens: Vec<Screen>, auto: bool) -> Result<()> {
                         "init"=>{
                             emit(json!({"event":"init","config":current,"screens":screens,"saved":persisted,"path":path,"defaults":presets,"autostart":startup::enabled().unwrap_or(false)}));
                             if running {
-                                emit(json!({"event":"running"}));
+                                emit(json!({"event":"running","mode":current_mode}));
                                 if !last_status.is_empty(){emit(json!({"event":"status","message":last_status}));}
                             }
                             return Ok(());
@@ -203,6 +235,8 @@ pub fn open(path: PathBuf, mut screens: Vec<Screen>, auto: bool) -> Result<()> {
                     }
                     last_status.clear();
                     start(c,screens.clone(),mode)?;
+                    current_mode=mode.trim_start_matches("--");
+                    if current_mode=="run"{current_mode="live";}
                     running=true;
                     tray::running(true);
                     Ok(())

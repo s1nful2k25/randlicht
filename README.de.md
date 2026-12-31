@@ -27,6 +27,10 @@ Live-Ambilight für einen oder zwei Monitore an einem WLED-Controller. Du brauch
 
 Auf beiden Plattformen bietet das Menü **Randlicht öffnen**, **Live starten** bzw. **Ausgabe stoppen** und **Beenden**. Wenn das System kein Symbol bereitstellen kann, beendet das Schließen des Fensters die App. Nach einem manuellen Stopp startet das Aufwachen die Ausgabe nicht von selbst.
 
+### Arbeitsspeicher im Hintergrund
+
+Seit Version 0.4.1 startet Randlicht bei der Anmeldung ohne Webansicht. Die App lädt die Oberfläche erst beim Öffnen der Einstellungen und gibt sie beim Schließen oder Minimieren wieder frei. Die Lichtsteuerung und das Menü bleiben aktiv. Beim erneuten Öffnen siehst du das aktuelle Profil und den Status der Übertragung.
+
 ## Profile
 
 Wähle ein Profil im Hauptfenster. **Profil anpassen** öffnet die Werte des gewählten Profils. Auch bei laufender Ausgabe kannst du das Profil wechseln, die Regler bewegen und die Balkenerkennung umschalten. Die Aufnahme kann sich dabei kurz neu einrichten.

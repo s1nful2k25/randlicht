@@ -128,7 +128,7 @@ window.receive=m=>{
     if(!m.running)reset();
     if(dirty)saveLabel('Nicht gespeichert',true);
     message(m.message,true);
-  }else if(m.event==='running'){mode='live';lock();by('status').textContent='Aktiv';}
+  }else if(m.event==='running'){mode=m.mode||'live';lock();if(mode==='live')by('status').textContent='Aktiv';}
 };
 by('host').oninput=e=>{
   cfg.host=e.target.value.trim();

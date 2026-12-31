@@ -39,7 +39,7 @@ fn dispatch(action: Action) {
 }
 
 #[cfg(windows)]
-pub use os::handle;
+pub use os::{handle, REOPEN};
 
 #[cfg(windows)]
 mod os {
@@ -52,6 +52,7 @@ mod os {
             UI::{Shell::*, WindowsAndMessaging::*},
         },
     };
+    pub const REOPEN: u32 = WM_APP + 420;
     const CALLBACK: u32 = WM_APP + 419;
     thread_local! { static CREATED: Cell<u32> = const { Cell::new(0) }; }
 
@@ -154,6 +155,10 @@ mod os {
             if !active() {
                 dispatch(Action::Show);
             }
+        }
+        if msg == REOPEN {
+            dispatch(Action::Show);
+            return true;
         }
         if !active() {
             return false;

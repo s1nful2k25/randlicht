@@ -334,7 +334,12 @@ pub fn already_open(auto: bool) -> bool {
             return false;
         }
         if !auto {
-            let _ = ShowWindow(hwnd, SW_RESTORE);
+            let _ = PostMessageW(
+                Some(hwnd),
+                crate::tray::REOPEN,
+                Default::default(),
+                Default::default(),
+            );
             let _ = SetForegroundWindow(hwnd);
         }
         true
