@@ -23,4 +23,3 @@
         <service android:name=".LightService" android:foregroundServiceType="connectedDevice|camera|shortService" android:exported="false"/>
     </application>
 </manifest>
-

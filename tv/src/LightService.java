@@ -85,13 +85,16 @@ public final class LightService extends Service {
         UsbManager m=getSystemService(UsbManager.class);
         UsbDevice d=card(m);
         if(!test && (d==null||!m.hasPermission(d)))return "USB-Freigabe fehlt";
-        try(UsbDeviceConnection conn=test?null:m.openDevice(d)){
+        UsbDeviceConnection conn=test?null:m.openDevice(d);
+        try{
             if(!test && conn==null)return "USB-Gerät belegt";
             start=SystemClock.elapsedRealtime();
             int rc=runNative(test?-1:conn.getFileDescriptor(),ip,cfg);
             return new String[]{"Bereit","LED-Anordnung oder Netzwerk prüfen","USB-Initialisierung fehlgeschlagen",
                 "USB-Karte belegt oder nicht verfügbar","YUY2 640 × 480 / 30 fehlt","USB-Stream startet nicht",
                 "DDP-Netzwerkfehler","Keine vollständigen YUY2-Bilder"}[rc];
+        }finally{
+            if(conn!=null)conn.close();
         }
     }
     boolean tick(int frames){
@@ -107,4 +110,3 @@ public final class LightService extends Service {
         super.onDestroy();
     }
 }
-
