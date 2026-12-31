@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Randlicht</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></symbol>
+<symbol id="bulb" viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4M12 17v-6m-2-2 2 2 2-2"/></symbol>
+<symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+<symbol id="monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+<symbol id="net" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="6" rx="1"/><rect x="2" y="16" width="7" height="6" rx="1"/><rect x="15" y="16" width="7" height="6" rx="1"/><path d="M12 8v4M5.5 16v-4h13v4"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5m0-14.2-1.5 1.5M6.4 17.6l-1.5 1.5"/></symbol>
+<symbol id="rotate" viewBox="0 0 24 24"><path d="M20 5v6h-6M20 11a8 8 0 1 0-1.1 5"/></symbol>
+<symbol id="saved" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-4v.5"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+<symbol id="all" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16M6.5 6.5l11 11m0-11-11 11"/></symbol>
+<symbol id="game" viewBox="0 0 24 24"><path d="M7 6h10q3 0 4 5l1 6q0 4-4 2l-3-3H9l-3 3q-4 2-4-2l1-6q1-5 4-5Zm-2 5h5m-2.5-2.5v5M16 12h.2M18 10h.2"/></symbol>
+<symbol id="film" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 5v14M18 5v14M2 10h4m-4 4h4m12-4h4m-4 4h4"/></symbol>
+<symbol id="work" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M8 7V4h8v3M2 12q10 4 20 0m-10 1v3"/></symbol>
+</defs></svg>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><g fill="none" stroke-width="3.3" stroke-linecap="round"><path stroke="#59f6cf" d="M4 28V9Q4 4 9 4h19"/><path stroke="#66c5ff" d="M11 31V16q0-5 5-5h15"/><path stroke="#a195ff" d="M18 32V22q0-4 4-4h10"/></g></svg>Randlicht</div>
+<span id="status" role="status">Bereit</span>
+<div class="gap"></div>
+<label class="toggle" title="Bei der Anmeldung minimiert starten und das letzte Profil aktivieren"><input id="autostart" type="checkbox" role="switch"><span></span>Autostart</label>
+<button id="test"><svg class="i"><use href="#bulb"/></svg>Lichttest</button>
+<button class="primary" id="start"><svg class="i"><use href="#play"/></svg>Live starten</button>
+</header>
+<section class="bar">
+<label class="host"><svg class="i"><use href="#net"/></svg>WLED-Adresse <input type="text" id="host" autocomplete="off" spellcheck="false" maxlength="253" placeholder="IP oder Hostname" class="lock"></label>
+<span class="divider"></span>
+<div class="count">Ausgänge <div class="seg" id="count"><button class="lock">1</button><button class="lock">2</button></div></div>
+<div class="gap"></div>
+<label class="toggle" title="Schwarze Balken oben und unten oder an beiden Seiten je Monitor ausblenden"><input type="checkbox" id="bars" role="switch"><span></span>Schwarze Balken erkennen</label>
+</section>
+<section class="profiles row">
+<div class="seg" id="profiles" role="group" aria-label="Bildprofil"></div>
+<div class="gap"></div>
+<button id="settings"><svg class="i"><use href="#sliders"/></svg>Profil anpassen <span id="rate"></span></button>
+</section>
+<div id="notice" role="status" hidden></div>
+<div id="panels"></div>
+<footer>
+<div class="row"><svg class="i"><use href="#info"/></svg><span id="hint">Ecke anklicken, um den Startpunkt zu setzen.</span></div>
+<span class="gap"></span>
+<div class="row" id="saveState" role="status"><svg class="i"><use href="#saved"/></svg><span id="savedLabel">Lade Einstellungen …</span></div>
+</footer>
+</main>
+<dialog id="tuning">
+<div class="row"><h2 id="profileTitle">Bildverarbeitung</h2><span class="gap"></span><button id="closeDialog" aria-label="Schließen"><svg class="i"><use href="#close"/></svg></button></div>
+<p>Änderungen werden sofort für dieses Profil gespeichert.</p>
+<div id="filters"></div>
+<label class="toggle inDialog"><input type="checkbox" id="barsDialog" role="switch"><span></span>Schwarze Balken erkennen</label>
+<p class="explain">Randtiefe bestimmt die Breite des erfassten Bildrands. Mehr Glättung macht Farbwechsel weicher. Die Schwarzschwelle blendet sehr dunkle Farben aus.</p>
+<div class="row"><button id="bench" class="lock">Leistung testen</button><span class="gap"></span><button id="defaults" class="lock">Standardwerte</button><button class="primary" id="done">Fertig</button></div>
+</dialog>
+<script>/*APP*/</script>
+</body></html>

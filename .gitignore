@@ -1,0 +1,10 @@
+/target/
+/dist/
+/Randlicht
+*.app/
+*.exe
+*.zip
+*.ini
+Randlicht.json
+.randlicht-*.tmp
+.DS_Store
