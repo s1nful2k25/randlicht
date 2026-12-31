@@ -49,7 +49,7 @@ java -Djava.awt.headless=true tv/Artwork.java "$out/res/drawable-nodpi"
 "$bt/aapt2" compile --dir "$out/res" -o "$out/resources.zip"
 "$bt/aapt2" link -I "$jar" --manifest tv/AndroidManifest.xml --java "$out/gen" -A "$out/assets" \
   --version-name "$version" --version-code "$code" -o "$out/base.apk" "$out/resources.zip"
-javac -source 8 -target 8 -bootclasspath "$jar" -encoding UTF-8 -d "$out/classes" \
+javac --release 8 -classpath "$jar" -encoding UTF-8 -d "$out/classes" \
   tv/src/*.java "$out/gen/io/github/s1nful2k25/randlicht/R.java"
 jar cf "$out/classes.jar" -C "$out/classes" .
 "$bt/d8" --release --min-api 26 --lib "$jar" --output "$out/dex" "$out/classes.jar"
