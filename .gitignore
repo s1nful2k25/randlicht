@@ -8,3 +8,9 @@
 Randlicht.json
 .randlicht-*.tmp
 .DS_Store
+
+/tv/target/
+/tv/out/
+*.apk
+*.p12
+*.jks

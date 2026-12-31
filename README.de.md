@@ -6,6 +6,8 @@ Live-Ambilight für einen oder zwei Monitore an einem WLED-Controller. Du brauch
 
 ## Downloads
 
+[Android TV · APK](https://github.com/s1nful2k25/randlicht/releases/latest/download/Randlicht-TV.apk) · [MS2130 USB · YUY2 640 × 480 @ 30 FPS · Experimentell](https://github.com/s1nful2k25/randlicht/tree/main/tv)
+
 [Windows x64 · Randlicht.exe](https://github.com/s1nful2k25/randlicht/releases/latest/download/Randlicht.exe) · [macOS Universal · ZIP](https://github.com/s1nful2k25/randlicht/releases/latest/download/Randlicht-macOS-Universal.zip) · [Alle Releases und Prüfsummen](https://github.com/s1nful2k25/randlicht/releases)
 
 ## Schnellstart
@@ -150,6 +152,6 @@ Weitere Informationen bieten die [WLED-Dokumentation zu mehreren Ausgängen](htt
 
 ## Eine neue Version veröffentlichen
 
-Bei jedem Push auf `main` baut und testet [GitHub Actions](https://github.com/s1nful2k25/randlicht/actions/workflows/build.yml) Windows x64 und macOS Universal. Für ein Release die Paketversion in `Cargo.toml` erhöhen, mit `cargo check` die `Cargo.lock` aktualisieren und beide Dateien zusammen mit den Änderungen pushen. Nach erfolgreichen Builds erzeugt der Workflow den Tag `v<Version>` und veröffentlicht beide Downloads samt Anleitung, Lizenzhinweisen und SHA-256-Prüfsummen.
+Bei jedem Push auf `main` baut und testet [GitHub Actions](https://github.com/s1nful2k25/randlicht/actions/workflows/build.yml) Windows x64, macOS Universal und Android TV. Für ein Release die Paketversion in `Cargo.toml` erhöhen, mit `cargo check` die `Cargo.lock` aktualisieren und beide Dateien zusammen mit den Änderungen pushen. Nach erfolgreichen Builds erzeugt der Workflow den Tag `v<Version>` und veröffentlicht alle drei Downloads samt Anleitung, Lizenzhinweisen und SHA-256-Prüfsummen.
 
 Gleiche Versionen behalten ihre Downloads. Versionen wie `0.5.0-beta.1` werden als Vorabversion veröffentlicht. Manuell gestartete Builds erzeugen nur Actions-Artefakte. Ein bestehender Entwurf oder ein abweichender Tag muss vor einem neuen Versuch geprüft werden.

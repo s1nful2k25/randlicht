@@ -1,4 +1,4 @@
-name: Windows, macOS & Release
+name: Windows, macOS, Android TV & Release
 on:
   push:
     branches: [main]
@@ -76,9 +76,57 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  android:
+    name: Android TV · ARM64 + ARMv7
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Test engine and build APK
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          rustup target add aarch64-linux-android armv7-linux-androideabi
+          cargo test --manifest-path tv/Cargo.toml --release --locked
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.3.13750724"
+          bash tv/build.sh
+      - name: Sign release or disposable test APK
+        env:
+          RELEASE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          RANDLICHT_TV_KEYSTORE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.RANDLICHT_TV_KEYSTORE || '' }}
+          RANDLICHT_TV_PASSWORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.RANDLICHT_TV_PASSWORD || '' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/tv.p12"
+          trap 'rm -f "$key"' EXIT
+          if [[ "$RELEASE" == true ]]; then
+            printf '%s' "$RANDLICHT_TV_KEYSTORE" | base64 --decode > "$key"
+          else
+            export RANDLICHT_TV_PASSWORD=android
+            keytool -genkeypair -storetype PKCS12 -keystore "$key" -storepass android -alias test -keyalg RSA -dname CN=Test
+          fi
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" sign --ks "$key" --ks-type PKCS12 --ks-pass env:RANDLICHT_TV_PASSWORD --key-pass env:RANDLICHT_TV_PASSWORD --out tv/out/Randlicht-TV.apk tv/out/unsigned.apk
+          "$signer" verify --verbose --print-certs tv/out/Randlicht-TV.apk | tee "$RUNNER_TEMP/cert.txt"
+          if [[ "$RELEASE" == true ]]; then
+            grep -iF '41F2268DBB722560BB4C885ADAE71C8853EA86DDCA8537C85B008E3A8D971EAD' "$RUNNER_TEMP/cert.txt"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Randlicht-TV
+          path: |
+            tv/out/Randlicht-TV.apk
+            tv/out/libusb-source.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+
+
   release:
     name: Publish new version
-    needs: [windows, macos]
+    needs: [windows, macos, android]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -91,7 +139,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       TAG: v${{ needs.windows.outputs.version }}
     steps:
-      - name: Publish both artifacts together
+      - name: Publish all artifacts together
         shell: bash
         run: |
           set -euo pipefail
@@ -113,13 +161,15 @@ jobs:
           fi
           gh run download "$GITHUB_RUN_ID" -n Randlicht-Windows-x64 -D files
           gh run download "$GITHUB_RUN_ID" -n Randlicht-macOS-Universal -D files
+          gh run download "$GITHUB_RUN_ID" -n Randlicht-TV -D files
           cd files
-          assets=(Randlicht.exe Randlicht-macOS-Universal.zip README.md NOTICE.txt)
+          assets=(Randlicht.exe Randlicht-macOS-Universal.zip Randlicht-TV.apk libusb-source.tar.gz README.md NOTICE.txt)
           for file in "${assets[@]}"; do test -s "$file"; done
           unzip -tq Randlicht-macOS-Universal.zip
+          unzip -tq Randlicht-TV.apk
           sha256sum "${assets[@]}" > SHA256SUMS.txt
           flags=()
           if [[ "${TAG%%+*}" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$TAG" "${assets[@]}" SHA256SUMS.txt \
             --target "$GITHUB_SHA" --title "Randlicht $TAG" "${flags[@]}" \
-            --notes $'**Windows 10/11 x64** · Randlicht.exe herunterladen und in einem beschreibbaren Ordner starten.\n\n**macOS ab 13** · Randlicht-macOS-Universal.zip entpacken und Randlicht.app nach Programme ziehen. Für Apple Silicon und Intel.\n\nDie Windows-App ist unsigniert. Die Mac-App ist ad hoc signiert und nicht von Apple notarisiert. Beim Aktualisieren die eigene Randlicht.json behalten.'
+            --notes $'**Windows 10/11 x64** · Randlicht.exe herunterladen und in einem beschreibbaren Ordner starten.\n\n**macOS ab 13** · Randlicht-macOS-Universal.zip entpacken und Randlicht.app nach Programme ziehen. Für Apple Silicon und Intel.\n\n**Android TV ab 8 · experimentell** · Randlicht-TV.apk auf ARM-Geräten installieren. USB-Host und MS2130 (345f:2130) erforderlich. Der Betrieb auf dem Google TV Streamer muss noch am Gerät geprüft werden.\n\nDie Windows-App ist unsigniert. Die Mac-App ist ad hoc signiert und nicht von Apple notarisiert. Beim Aktualisieren die eigene Randlicht.json behalten.'

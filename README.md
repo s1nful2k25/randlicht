@@ -5,6 +5,8 @@
 Randlicht matches the LEDs behind one or two monitors to the colors along their edges. It runs on Windows and macOS and streams RGB values to a single WLED controller over your local network. Each display has its own LED layout, brightness and black bar detection.
 
 [Download for Windows x64](https://github.com/s1nful2k25/randlicht/releases/latest/download/Randlicht.exe) · [Download for macOS Universal](https://github.com/s1nful2k25/randlicht/releases/latest/download/Randlicht-macOS-Universal.zip) · [Releases and checksums](https://github.com/s1nful2k25/randlicht/releases)
+[Android TV · APK](https://github.com/s1nful2k25/randlicht/releases/latest/download/Randlicht-TV.apk) · [MS2130 USB · YUY2 640 × 480 @ 30 FPS · Experimental](https://github.com/s1nful2k25/randlicht/tree/main/tv)
+
 
 ## Install
 
@@ -84,7 +86,7 @@ The binary is in `target/release`. On macOS, `sh Mac-Start.command` builds and l
 
 ## Releases
 
-[GitHub Actions](https://github.com/s1nful2k25/randlicht/actions/workflows/build.yml) builds and tests both platforms on every push to `main`. To publish a new version, bump the package version in `Cargo.toml`, run `cargo check` to refresh `Cargo.lock` and push both files with your changes. After both builds pass, the workflow creates the version tag and publishes both downloads, documentation, notices and SHA-256 checksums.
+[GitHub Actions](https://github.com/s1nful2k25/randlicht/actions/workflows/build.yml) builds and tests Windows, macOS and Android TV on every push to `main`. To publish a new version, bump the package version in `Cargo.toml`, run `cargo check` to refresh `Cargo.lock` and push both files with your changes. After all builds pass, the workflow creates the version tag and publishes all three downloads, documentation, notices and SHA-256 checksums.
 
 Existing releases keep their original assets. Versions such as `0.5.0-beta.1` become prereleases. Manual runs only produce workflow artifacts.
 
