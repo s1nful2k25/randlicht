@@ -1,6 +1,10 @@
-# Randlicht 0.4.0
+# Randlicht
 
 Live-Ambilight für einen oder zwei Monitore an einem WLED-Controller. Du brauchst die lokale IPv4-Adresse des Controllers und die Anzahl der **einzeln adressierbaren LEDs pro Seite**. Bei Streifen mit Gruppen zählt eine gemeinsam angesteuerte Gruppe als eine LED.
+
+## Downloads
+
+[Windows x64 · Randlicht.exe](https://github.com/s1nful2k25/randlicht/releases/latest/download/Randlicht.exe) · [macOS Universal · ZIP](https://github.com/s1nful2k25/randlicht/releases/latest/download/Randlicht-macOS-Universal.zip) · [Alle Releases und Prüfsummen](https://github.com/s1nful2k25/randlicht/releases)
 
 ## Schnellstart
 
@@ -98,7 +102,7 @@ Die mitgelieferte EXE ist für Windows 10/11 x64 mit Direct3D 11 vorgesehen. Das
 
 ## macOS ab 13
 
-Die [macOS-Builds in GitHub Actions](https://github.com/s1nful2k25/randlicht/actions/workflows/macos.yml) enthalten eine Universal-App für Apple Silicon und Intel. Das Artefakt **Randlicht-macOS-Universal** herunterladen und bis zur Datei **Randlicht.app** entpacken. Die App in den Programme-Ordner ziehen, öffnen und für die Liveübertragung Bildschirmaufnahme sowie Zugriff aufs lokale Netzwerk erlauben. Die App ist ad hoc signiert und nicht von Apple notarisiert. macOS kann beim ersten Öffnen eine Bestätigung verlangen. Die App speichert die Einstellungen unter `~/Library/Application Support/Randlicht/Randlicht.json`.
+Die Universal-App für Apple Silicon und Intel aus den Releases herunterladen und **Randlicht-macOS-Universal.zip** entpacken. Die App in den Programme-Ordner ziehen, öffnen und für die Liveübertragung Bildschirmaufnahme sowie Zugriff aufs lokale Netzwerk erlauben. Die App ist ad hoc signiert und nicht von Apple notarisiert. macOS kann beim ersten Öffnen eine Bestätigung verlangen. Die App speichert die Einstellungen unter `~/Library/Application Support/Randlicht/Randlicht.json`.
 
 Der Workflow führt die Tests aus, baut beide Architekturen und prüft Signatur und Start der Kommandozeile. Die Aufnahme mit echten Monitoren und WLED muss auf einem Mac separat getestet werden.
 
@@ -137,3 +141,9 @@ Rust übernimmt Konfiguration, Zuordnung, Filterung, Taktung und UDP-Ausgabe. Un
 Mit `cargo test --locked` lassen sich die Tests für Konfiguration, Anordnung, Filter, BGRA-Abtastung, Balkenerkennung, Energieereignisse und DDP ausführen. Die Tests schalten keine LEDs ein.
 
 Weitere Informationen bieten die [WLED-Dokumentation zu mehreren Ausgängen](https://kno.wled.ge/features/multi-strip/), die [DDP-Schnittstelle](https://kno.wled.ge/interfaces/ddp/), [Microsofts Desktop Duplication API](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/desktop-dup-api) und [Apples ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit/capturing-screen-content-in-macos).
+
+## Eine neue Version veröffentlichen
+
+Bei jedem Push auf `main` baut und testet [GitHub Actions](https://github.com/s1nful2k25/randlicht/actions/workflows/build.yml) Windows x64 und macOS Universal. Für ein Release die Paketversion in `Cargo.toml` erhöhen, mit `cargo check` die `Cargo.lock` aktualisieren und beide Dateien zusammen mit den Änderungen pushen. Nach erfolgreichen Builds erzeugt der Workflow den Tag `v<Version>` und veröffentlicht beide Downloads samt Anleitung, Lizenzhinweisen und SHA-256-Prüfsummen.
+
+Gleiche Versionen behalten ihre Downloads. Versionen wie `0.5.0-beta.1` werden als Vorabversion veröffentlicht. Manuell gestartete Builds erzeugen nur Actions-Artefakte. Ein bestehender Entwurf oder ein abweichender Tag muss vor einem neuen Versuch geprüft werden.
