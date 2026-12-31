@@ -395,11 +395,11 @@ mod tests {
         fs::create_dir(&dir).unwrap();
         let path = dir.join("Randlicht.json");
         let ini = dir.join("Randlicht.ini");
-        let old = "wled localhost\nausgang 1 35 0 34 20 2 0 0 80\nausgang 2 36 19 35 0 1 1 0 80";
+        let old = "wled localhost\nausgang 1 24 0 23 12 2 0 0 80\nausgang 2 26 13 25 0 1 1 0 80";
         fs::write(&ini, old).unwrap();
         let mut c = Settings::load(&path).unwrap().unwrap();
-        assert_eq!(c.strips[0].len(), 89);
-        assert_eq!(c.strips[1].len(), 90);
+        assert_eq!(c.strips[0].len(), 59);
+        assert_eq!(c.strips[1].len(), 64);
         c.profiles[c.active].fps = 50;
         c.save(&path).unwrap();
         assert_eq!(Settings::load(&path).unwrap().unwrap(), c);
@@ -410,7 +410,7 @@ mod tests {
     }
     #[test]
     fn old_json_and_independent_profiles() {
-        let mut c=Settings::parse(r#"{"host":"localhost","fps":50,"smooth":11,"cutoff":3,"depth":6,"strips":[{"screen":1,"edges":[35,0,34,20],"level":99,"corner":3,"clockwise":true,"shift":88}]}"#).unwrap();
+        let mut c=Settings::parse(r#"{"host":"localhost","fps":50,"smooth":11,"cutoff":3,"depth":6,"strips":[{"screen":1,"edges":[24,0,23,12],"level":99,"corner":3,"clockwise":true,"shift":58}]}"#).unwrap();
         assert_eq!(c.profile().fps, 50);
         assert_eq!(c.profiles[2].levels[0], 99);
         c.active = 2;
@@ -418,7 +418,7 @@ mod tests {
         let mut d = Settings::parse(&serde_json::to_string(&c).unwrap()).unwrap();
         assert_eq!(d.profile().depth, 16);
         assert_eq!(d.profiles[0].depth, 6);
-        assert_eq!(d.strips[0].shift, 88);
+        assert_eq!(d.strips[0].shift, 58);
         d.active = 4;
         assert!(d.validate().is_err());
     }
