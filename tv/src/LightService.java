@@ -16,7 +16,7 @@ public final class LightService extends Service {
     private boolean testing;
     private long start;
     private int count;
-    private native int runNative(int fd,int ip,int[] config,int rate);
+    private native int runNative(int fd,int ip,int[] config);
 
     static UsbDevice card(UsbManager manager){
         for(UsbDevice d:manager.getDeviceList().values())
@@ -79,33 +79,15 @@ public final class LightService extends Service {
         if(!stopping)try{wait(ms);}catch(InterruptedException e){stopping=true;}
     }
     private void release(){if(hold.isHeld())hold.release();}
-    private int rate=30,slow,samples;
-    private long nextPoll,quietSince=-1,audioSince=-1,retryAfter;
-    private boolean switchRate,recover;
-    private int target(){
-        int mode=prefs.getInt("mode",0);
-        if(mode==2){audioSince=quietSince=-1;return 30;}
-        long now=SystemClock.elapsedRealtime();
-        if(getSystemService(android.media.AudioManager.class).isMusicActive()){
-            if(audioSince<0)audioSince=now;
-            // Do not open USB on isolated menu sounds or seek feedback.
-            if(now-audioSince>=1500 || (quietSince>=0 && now-quietSince<3500)){
-                quietSince=now;
-                return 30;
-            }
-        }else audioSince=-1;
-        // Keep capture across short pauses or changes of audio track.
-        if(quietSince>=0 && now-quietSince<3500)return 30;
-        return mode==1?0:10;
-    }
     private void loop(int ip,int[] cfg){
+        // USB threads inherit background priority. Keep capture continuous during playback and navigation.
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
         String host=(ip>>>24)+"."+((ip>>>16)&255)+"."+((ip>>>8)&255)+"."+(ip&255);
         UsbManager m=getSystemService(UsbManager.class);
         boolean wake=prefs.getBoolean("dark",false);
         while(!stopping){
             if(asleep){
-                status="Standby";audioSince=quietSince=-1;
+                status="Standby";
                 while(!stopping && asleep && SystemClock.elapsedRealtime()<offAt)pause(100);
                 if(!asleep||stopping)continue;
                 if(prefs.getBoolean("off",true)){
@@ -142,32 +124,15 @@ public final class LightService extends Service {
             if(getSystemService(android.net.ConnectivityManager.class).getActiveNetwork()==null){
                 status="Warte auf Netzwerk";pause(2000);continue;
             }
-            rate=target();
-            if(rate==0){
-                if(!wake || !prefs.getBoolean("cinemaIdle",false)){
-                    status="Kino · warte auf Wiedergabe";
-                    android.util.Log.i("Randlicht",status);
-                    if(!Power.set(host,false)){pause(3000);continue;}
-                    wake=true;
-                    prefs.edit().putBoolean("dark",true).putBoolean("cinemaIdle",true).apply();
-                }
-                status="Kino · warte auf Wiedergabe";
-                pause(500);continue;
-            }
             if(wake){
                 if(!Power.set(host,true)){status="Warte auf WLED";pause(2000);continue;}
-                prefs.edit().remove("dark").remove("cinemaIdle").apply();wake=false;
+                prefs.edit().remove("dark").apply();wake=false;
                 android.util.Log.i("Randlicht","WLED on");
             }
             if(asleep||stopping)continue;
             status="Verbinde USB …";
-            switchRate=recover=false;
-            slow=samples=0;
-            nextPoll=0;
             try{status=stream(ip,cfg,false);}
             catch(RuntimeException e){status="USB-Zugriff fehlgeschlagen";}
-            if(switchRate)continue;
-            if(recover)status="Bildrate niedrig · USB-Neustart";
             if(!asleep&&!stopping){
                 android.util.Log.i("Randlicht",status);
                 if(!prefs.getBoolean("usb",true)&&!status.contains("Netzwerk"))break;
@@ -222,7 +187,7 @@ public final class LightService extends Service {
         try{
             if(!test && conn==null)return "USB-Gerät belegt";
             count=0; start=SystemClock.elapsedRealtime();
-            int rc=runNative(test?-1:conn.getFileDescriptor(),ip,cfg,rate);
+            int rc=runNative(test?-1:conn.getFileDescriptor(),ip,cfg);
             return new String[]{"Bereit","LED-Anordnung oder Netzwerk prüfen","USB-Initialisierung fehlgeschlagen",
                 "USB-Karte belegt oder nicht verfügbar","YUY2 640 × 480 / 30 fehlt","USB-Stream startet nicht",
                 "DDP-Netzwerkfehler","Keine vollständigen YUY2-Bilder"}[rc];
@@ -232,20 +197,9 @@ public final class LightService extends Service {
     }
     boolean tick(int frames){
         long now=SystemClock.elapsedRealtime();
-        if(frames>=0 && now>=nextPoll){
-            nextPoll=now+500;
-            if(target()!=rate){switchRate=true;return false;}
-        }
         if(frames>=0 && now-start>=1000){
             status="Live · "+Math.round((frames-count)*1000.0/(now-start))+" FPS";
-            ++samples;
-            if(samples==2 || samples%60==0)android.util.Log.i("Randlicht",status);
-            slow=(frames-count)*2000L<rate*(now-start)?slow+1:0;
-            if(slow>=6 && now>=retryAfter){
-                retryAfter=now+60000;
-                recover=true;
-                return false;
-            }
+            if(count==0)android.util.Log.i("Randlicht",status);
             count=frames;start=now;
         }
         return !stopping&&!asleep&&!detached;

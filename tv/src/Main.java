@@ -111,12 +111,6 @@ public final class Main extends Activity {
             if(LightService.running)startService(new Intent(this,LightService.class).setAction("stop"));
             else begin(false);
         });add(left,live,46);
-        String[] modes={"Adaptiv · 10 / 30 FPS","Kino · nur bei Medienton","Dauerbetrieb · 30 FPS"};
-        add(left,button(modes[prefs.getInt("mode",0)],false,v->{
-            int mode=(prefs.getInt("mode",0)+1)%modes.length;
-            prefs.edit().putInt("mode",mode).apply();
-            ((TextView)v).setText(modes[mode]);
-        }),42);
         add(left,button("LED-Anordnung testen",false,v->begin(true)),42);
         ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);
         root.addView(scroll,new LinearLayout.LayoutParams(0,-1,54));
@@ -202,7 +196,7 @@ public final class Main extends Activity {
     final Runnable update=new Runnable(){
         public void run(){
             boolean on=LightService.running;
-            usb.setText(LightService.card(manager)==null?"MS2130  ·  Nicht verbunden":"MS2130  ·  640 × 480  /  YUY2");
+            usb.setText(LightService.card(manager)==null?"MS2130  ·  Nicht verbunden":"MS2130  ·  640 × 480  /  YUY2  /  30 FPS");
             live.setText(on?"Stoppen":"Live starten");
             status.setText(LightService.status);
             handler.postDelayed(this,1000);
