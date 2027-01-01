@@ -15,7 +15,7 @@ import android.text.InputType;
 public final class Main extends Activity {
     static final int MINT=0xff67f5cb, TEXT=0xfff1f5fa, MUTED=0xffa8b7c8, INK=0xff0d131d, CARD=0xff192433;
     static final String USB="io.github.s1nful2k25.randlicht.USB";
-    final int[] cfg={40,22,40,22,1,1,0,65,12,40,8,1,0};
+    final int[] cfg=Boot.defaults();
     final String[] labels={"Oben","Rechts","Unten","Links","Erste Ecke","Laufrichtung","Versatz","Helligkeit","Randtiefe","Glättung","Schwarzschwelle","Schwarze Balken"};
     final int[] max={500,500,500,500,4,1,1999,100,30,95,50,1};
     final String[] corners={"","Oben links","Oben rechts","Unten rechts","Unten links"};
@@ -60,6 +60,15 @@ public final class Main extends Activity {
         cfg[i]=Math.max(lo,Math.min(max[i],n));
         prefs.edit().putInt("p"+i,cfg[i]).apply();
         row.setText(labels[i]+"     ‹  "+value(i)+"  ›");
+    }
+    void option(String key,String title){
+        TextView t=button("",false,v->{
+            boolean value=!prefs.getBoolean(key,true);
+            prefs.edit().putBoolean(key,value).apply();
+            ((TextView)v).setText(title+(value?"    Ein":"    Aus"));
+        });
+        t.setText(title+(prefs.getBoolean(key,true)?"    Ein":"    Aus"));
+        add(panel,t,41);
     }
     void group(String name){
         TextView title=label(name,12,MINT);title.setLetterSpacing(.14f);add(panel,title,30);
@@ -127,6 +136,17 @@ public final class Main extends Activity {
             });
             add(panel,t,41);
         }
+        group("04   START UND STANDBY");
+        option("auto","Autostart");
+        option("off","WLED im Standby ausschalten");
+        option("resume","Nach Standby fortsetzen");
+        option("usb","USB erneut verbinden");
+        String delay="Ausschaltverzögerung    ";
+        add(panel,button(delay+prefs.getInt("delay",5)+" s",false,v->{
+            int n=(prefs.getInt("delay",5)+5)%35;
+            prefs.edit().putInt("delay",n).apply();
+            ((TextView)v).setText(delay+n+" s");
+        }),41);
         add(panel,button("Zurück zur Steuerung",false,v->live.requestFocus()),44);
         add(panel,label("Links / rechts ändern · Neustart übernimmt Werte",13,MUTED),32);
         setContentView(root);live.requestFocus();
@@ -163,6 +183,7 @@ public final class Main extends Activity {
     final BroadcastReceiver permission=new BroadcastReceiver(){
         public void onReceive(Context c,Intent i){
             UsbDevice d=LightService.card(manager);
+            if(LightService.running)return;
             if(d!=null&&manager.hasPermission(d))resumeLive();else note("USB-Zugriff nicht erteilt");
         }
     };

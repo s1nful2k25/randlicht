@@ -9,9 +9,12 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <application android:label="Randlicht TV" android:icon="@drawable/icon" android:banner="@drawable/banner"
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>
+    <application android:usesCleartextTraffic="true" android:label="Randlicht TV" android:icon="@drawable/icon" android:banner="@drawable/banner"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:allowBackup="false" android:extractNativeLibs="true">
         <activity android:name=".Main" android:screenOrientation="landscape" android:exported="true" android:launchMode="singleTask">
             <intent-filter>
@@ -20,6 +23,16 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <service android:name=".LightService" android:foregroundServiceType="connectedDevice|camera|shortService" android:exported="false"/>
+        <receiver android:name=".Boot" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
+        <activity android:name=".Boot$Attach" android:theme="@android:style/Theme.NoDisplay" android:exported="true">
+            <intent-filter><action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"/></intent-filter>
+            <meta-data android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" android:resource="@xml/ms2130"/>
+        </activity>
+        <service android:name=".LightService" android:foregroundServiceType="connectedDevice|shortService" android:exported="false"/>
     </application>
 </manifest>

@@ -13,6 +13,7 @@ public final class LightService extends Service {
     static final String CHANNEL="sync";
     private volatile boolean stopping;
     private Thread worker;
+    private boolean testing;
     private long start;
     private int count;
     private native int runNative(int fd,int ip,int[] config);
@@ -32,31 +33,125 @@ public final class LightService extends Service {
         }
         return ip>>>24==10 || ip>>>20==0xac1 || ip>>>16==0xc0a8 || ip>>>16==0xa9fe ? ip:0;
     }
-    private final BroadcastReceiver unplug=new BroadcastReceiver(){
+    private SharedPreferences prefs;
+    private PowerManager pm;
+    private PowerManager.WakeLock hold;
+    private volatile boolean asleep,detached;
+    private volatile long offAt;
+    private boolean asked;
+    private void screen(boolean sleep){
+        if(sleep==asleep)return;
+        if(sleep){
+            int delay=prefs.getInt("delay",5);
+            hold.acquire((delay+15)*1000L);
+            offAt=SystemClock.elapsedRealtime()+delay*1000L;
+        }
+        asleep=sleep;
+        android.util.Log.i("Randlicht",sleep?"Standby":"Wake");
+        synchronized(this){notifyAll();}
+    }
+    private final BroadcastReceiver events=new BroadcastReceiver(){
         public void onReceive(Context c,Intent i){
-            UsbDevice device=i.getParcelableExtra(UsbManager.EXTRA_DEVICE);
-            if(device!=null && device.getVendorId()==0x345f && device.getProductId()==0x2130){
-                status="USB getrennt";stopping=true;
+            String a=i.getAction();
+            if(Intent.ACTION_SCREEN_OFF.equals(a))screen(true);
+            if(Intent.ACTION_SCREEN_ON.equals(a))screen(false);
+            if(UsbManager.ACTION_USB_DEVICE_DETACHED.equals(a)){
+                UsbDevice d=i.getParcelableExtra(UsbManager.EXTRA_DEVICE);
+                if(d!=null && d.getVendorId()==0x345f && d.getProductId()==0x2130){
+                    detached=true;asked=false;
+                }
             }
         }
     };
     public void onCreate(){
         super.onCreate();
+        prefs=getSharedPreferences("tv",MODE_PRIVATE);
+        pm=getSystemService(PowerManager.class);
+        hold=pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Randlicht:power");
+        hold.setReferenceCounted(false);
         IntentFilter filter=new IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED);
-        if(Build.VERSION.SDK_INT>=33)registerReceiver(unplug,filter,RECEIVER_NOT_EXPORTED);
-        else registerReceiver(unplug,filter);
+        filter.addAction(Intent.ACTION_SCREEN_OFF);filter.addAction(Intent.ACTION_SCREEN_ON);
+        if(Build.VERSION.SDK_INT>=33)registerReceiver(events,filter,RECEIVER_NOT_EXPORTED);
+        else registerReceiver(events,filter);
+        screen(!pm.isInteractive());
     }
+    private synchronized void pause(long ms){
+        if(!stopping)try{wait(ms);}catch(InterruptedException e){stopping=true;}
+    }
+    private void release(){if(hold.isHeld())hold.release();}
+    private void loop(int ip,int[] cfg){
+        String host=(ip>>>24)+"."+((ip>>>16)&255)+"."+((ip>>>8)&255)+"."+(ip&255);
+        UsbManager m=getSystemService(UsbManager.class);
+        boolean wake=prefs.getBoolean("dark",false);
+        while(!stopping){
+            if(asleep){
+                status="Standby";
+                while(!stopping && asleep && SystemClock.elapsedRealtime()<offAt)pause(100);
+                if(!asleep||stopping)continue;
+                if(prefs.getBoolean("off",true)){
+                    wake=true;prefs.edit().putBoolean("dark",true).commit();
+                    for(int i=0;i<4 && asleep && !stopping;i++){
+                        if(Power.set(host,false)){android.util.Log.i("Randlicht","WLED off");break;}
+                        pause(700);
+                    }
+                }
+                release();
+                if(!prefs.getBoolean("resume",true))break;
+                synchronized(this){
+                    while(asleep&&!stopping)pause(60000);
+                }
+                continue;
+            }
+            release();
+            if(detached && !prefs.getBoolean("usb",true))break;
+            detached=false;
+            UsbDevice d=card(m);
+            if(d==null){
+                status="Warte auf MS2130";
+                if(!prefs.getBoolean("usb",true))break;
+                pause(2000);continue;
+            }
+            if(!m.hasPermission(d)){
+                status="USB-Zugriff erlauben";
+                if(!asked && checkSelfPermission(android.Manifest.permission.CAMERA)==0){
+                    asked=true;
+                    m.requestPermission(d,PendingIntent.getBroadcast(this,6,new Intent(Main.USB).setPackage(getPackageName()),PendingIntent.FLAG_IMMUTABLE));
+                }
+                pause(2000);continue;
+            }
+            if(getSystemService(android.net.ConnectivityManager.class).getActiveNetwork()==null){
+                status="Warte auf Netzwerk";pause(2000);continue;
+            }
+            if(wake){
+                if(!Power.set(host,true)){status="Warte auf WLED";pause(2000);continue;}
+                prefs.edit().remove("dark").apply();wake=false;
+                android.util.Log.i("Randlicht","WLED on");
+            }
+            if(asleep||stopping)continue;
+            status="Verbinde USB …";
+            try{status=stream(ip,cfg,false);}
+            catch(RuntimeException e){status="USB-Zugriff fehlgeschlagen";}
+            if(!asleep&&!stopping){
+                android.util.Log.i("Randlicht",status);
+                if(!prefs.getBoolean("usb",true)&&!status.contains("Netzwerk"))break;
+                pause(2000);
+            }
+        }
+    }
+
     public IBinder onBind(Intent intent){return null;}
     public int onStartCommand(Intent intent,int flags,int id){
+        if(intent==null){Boot.resume(this,"restart");return START_NOT_STICKY;}
         if("stop".equals(intent.getAction())){
-            stopping=true;
+            if(!testing)prefs.edit().putBoolean("armed",false).commit();
+            stopping=true; synchronized(this){notifyAll();}
             if(worker==null)stopSelf();
             return START_NOT_STICKY;
         }
         if(worker!=null)return START_NOT_STICKY;
         int[] cfg=intent.getIntArrayExtra("cfg");
         int ip=intent.getIntExtra("ip",0);
-        boolean test=cfg[12]!=0;
+        boolean test=testing=cfg[12]!=0;
         NotificationManager nm=getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CHANNEL,"Randlicht",NotificationManager.IMPORTANCE_LOW));
         PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,LightService.class).setAction("stop"),PendingIntent.FLAG_IMMUTABLE);
@@ -67,19 +162,20 @@ public final class LightService extends Service {
         try{
             if(test && Build.VERSION.SDK_INT<34){ /* short user-initiated test */ }
             else if(Build.VERSION.SDK_INT>=30)startForeground(1,n,test?ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE:
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE|ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA);
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
             else startForeground(1,n);
         }catch(RuntimeException e){status="Dienst blockiert · Berechtigungen prüfen";stopSelf();return START_NOT_STICKY;}
+        if(!test)prefs.edit().putBoolean("armed",true).commit();
         status=test?"Lichttest · 7 Sekunden":"Verbinde USB …";running=true;
         worker=new Thread(()->{
-            String result;
-            try{result=stream(ip,cfg,test);}
-            catch(RuntimeException e){result="USB-Zugriff fehlgeschlagen";}
-            if(!stopping || !"USB getrennt".equals(status))status=result;
-            stopSelf();
+            try{
+                if(test)status=stream(ip,cfg,true);
+                else loop(ip,cfg);
+            }catch(RuntimeException e){android.util.Log.w("Randlicht","USB",e);status="USB-Zugriff fehlgeschlagen";}
+            finally{release();if(stopping)status="Bereit";stopSelf();}
         },"Randlicht-UVC");
         worker.start();
-        return START_NOT_STICKY;
+        return test?START_NOT_STICKY:START_STICKY;
     }
     private String stream(int ip,int[] cfg,boolean test){
         UsbManager m=getSystemService(UsbManager.class);
@@ -88,7 +184,7 @@ public final class LightService extends Service {
         UsbDeviceConnection conn=test?null:m.openDevice(d);
         try{
             if(!test && conn==null)return "USB-Gerät belegt";
-            start=SystemClock.elapsedRealtime();
+            count=0; start=SystemClock.elapsedRealtime();
             int rc=runNative(test?-1:conn.getFileDescriptor(),ip,cfg);
             return new String[]{"Bereit","LED-Anordnung oder Netzwerk prüfen","USB-Initialisierung fehlgeschlagen",
                 "USB-Karte belegt oder nicht verfügbar","YUY2 640 × 480 / 30 fehlt","USB-Stream startet nicht",
@@ -101,12 +197,13 @@ public final class LightService extends Service {
         long now=SystemClock.elapsedRealtime();
         if(frames>=0 && now-start>=1000){
             status="Live · "+Math.round((frames-count)*1000.0/(now-start))+" FPS";
+            if(count==0)android.util.Log.i("Randlicht",status);
             count=frames;start=now;
         }
-        return !stopping;
+        return !stopping&&!asleep&&!detached;
     }
     public void onDestroy(){
-        stopping=true;running=false;unregisterReceiver(unplug);
+        stopping=true;running=false;synchronized(this){notifyAll();}unregisterReceiver(events);
         super.onDestroy();
     }
 }

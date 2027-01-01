@@ -7,7 +7,8 @@ jar="$sdk/platforms/android-35/android.jar"
 clang="$sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
 mkdir -p tv/out
 out=$(mktemp -d "$PWD/tv/out/build.XXXXXXXX")
-mkdir -p "$out"/{assets,classes,dex,gen,res/drawable-nodpi}
+mkdir -p "$out"/{assets,classes,dex,gen,res/drawable-nodpi,res/xml}
+cp tv/ms2130.xml "$out/res/xml/"
 fetch(){
   git init -q "$out/$1"
   git -C "$out/$1" fetch -q --depth=1 "https://github.com/$1/$1.git" "$2"
