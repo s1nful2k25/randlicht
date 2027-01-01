@@ -127,7 +127,7 @@ jobs:
   release:
     name: Publish new version
     needs: [windows, macos, android]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[device-test]')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency: release-${{ needs.windows.outputs.version }}

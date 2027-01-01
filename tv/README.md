@@ -18,7 +18,7 @@ Unter **Stoppen** bzw. **Live starten** wechselt OK den Modus. Die Wahl wird sof
 - **Kino** schließt im Leerlauf die USB-Aufnahme und schaltet den gesamten WLED-Controller aus. Bei Wiedergabe aktiviert die App WLED und die Aufnahme wieder. Für diese Funktion muss WLED im lokalen Netzwerk per HTTP erreichbar sein.
 - **Dauerbetrieb** verwendet immer 30 FPS, auch in Menüs oder bei Inhalten ohne Ton.
 
-Android meldet über AudioManager.isMusicActive, ob Medienton aktiv ist. Randlicht liest keine Audiodaten. Auch Musik und Videos in Vorschauen können die Aufnahme aktivieren. Kurze Pausen bis etwa 3,5 Sekunden werden überbrückt. Beim Wechsel der USB-Bildrate kann das Licht kurz stehen bleiben.
+Android meldet über AudioManager.isMusicActive, ob Medienton aktiv ist. Randlicht liest keine Audiodaten. Ein Filter wartet vor dem Start mindestens 1,5 Sekunden auf durchgehenden Medienton. Auch Musik und Videos in Vorschauen können die Aufnahme aktivieren. Kurze Pausen bis etwa 3,5 Sekunden werden überbrückt. Beim Wechsel der USB-Bildrate kann das Licht kurz stehen bleiben.
 
 USB-Arbeit läuft mit Hintergrundpriorität. Die App prüft die erfolgreiche Bildausgabe sekündlich. Bleibt die Rate sechs Messintervalle unter der Hälfte des Sollwerts, öffnet sie die Karte erneut. Dieser Eingriff erfolgt höchstens einmal pro Minute. Bei vier Sekunden ohne erfolgreiche Ausgabe greift weiterhin die Ausfallerkennung.
 

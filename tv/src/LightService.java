@@ -80,16 +80,20 @@ public final class LightService extends Service {
     }
     private void release(){if(hold.isHeld())hold.release();}
     private int rate=30,slow,samples;
-    private long nextPoll,quietSince=-1,retryAfter;
+    private long nextPoll,quietSince=-1,audioSince=-1,retryAfter;
     private boolean switchRate,recover;
     private int target(){
         int mode=prefs.getInt("mode",0);
-        if(mode==2)return 30;
+        if(mode==2){audioSince=quietSince=-1;return 30;}
         long now=SystemClock.elapsedRealtime();
         if(getSystemService(android.media.AudioManager.class).isMusicActive()){
-            quietSince=now;
-            return 30;
-        }
+            if(audioSince<0)audioSince=now;
+            // Do not open USB on isolated menu sounds or seek feedback.
+            if(now-audioSince>=1500 || (quietSince>=0 && now-quietSince<3500)){
+                quietSince=now;
+                return 30;
+            }
+        }else audioSince=-1;
         // Keep capture across short pauses or changes of audio track.
         if(quietSince>=0 && now-quietSince<3500)return 30;
         return mode==1?0:10;
@@ -101,7 +105,7 @@ public final class LightService extends Service {
         boolean wake=prefs.getBoolean("dark",false);
         while(!stopping){
             if(asleep){
-                status="Standby";
+                status="Standby";audioSince=quietSince=-1;
                 while(!stopping && asleep && SystemClock.elapsedRealtime()<offAt)pause(100);
                 if(!asleep||stopping)continue;
                 if(prefs.getBoolean("off",true)){
