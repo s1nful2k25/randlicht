@@ -7,8 +7,20 @@ Android TV 8+ on ARM, with USB host support. The German TV interface uses native
 1. Schließe die MS2130 (USB-ID 345f:2130) über einen mit Strom versorgten USB-Hub an den Streamer an. Zum Testen eignet sich ein eigenes, frei aufnehmbares HDMI-Video. Geschützte Inhalte können schwarz bleiben. Randlicht verarbeitet nur das Signal der Capture-Card.
 2. Installiere [Randlicht-TV.apk](https://github.com/s1nful2k25/randlicht/releases/latest/download/Randlicht-TV.apk) auf dem Streamer. Öffne Randlicht TV und gib die lokale IPv4-Adresse von WLED ein. Stoppe andere DDP-Sender für denselben Controller.
 3. Stelle die LED-Zahlen aus Sicht des Zuschauers ein. Links und rechts ändern den Wert. Halten beschleunigt die Eingabe. Trage für freie Seiten 0 ein. Alle Ausgänge von WLED bilden eine fortlaufende Kette ab LED 0. Prüfe Richtung und Startpunkt mit **LED-Anordnung testen**. Der Test läuft sieben Sekunden ohne USB.
-4. Wähle **Live starten** und erlaube Kamera- und USB-Zugriff. Prüfe die gemessenen FPS und wechsle mit Home zur Wiedergabe. Die App fordert genau 640 × 480 YUY2 bei 30 FPS an. Nach vier Sekunden ohne erfolgreiche Ausgabe meldet sie einen Fehler. Die FPS zählen vollständige Bilder mit erfolgreichem Netzwerkversand. Sie bestätigen weder wechselnde Bildinhalte noch den Empfang durch WLED.
+4. Wähle **Live starten** und erlaube Kamera- und USB-Zugriff. Prüfe die gemessenen FPS und wechsle mit Home zur Wiedergabe. Die App fordert 640 × 480 YUY2 an. Nach vier Sekunden ohne erfolgreiche Ausgabe meldet sie einen Fehler. Die FPS zählen vollständige Bilder mit erfolgreichem Netzwerkversand. Sie bestätigen weder wechselnde Bildinhalte noch den Empfang durch WLED.
 5. Die Einstellungen bleiben lokal gespeichert. Stoppe und starte die Ausgabe, um Änderungen anzuwenden. Beim manuellen Stoppen endet der DDP-Versand und Randlicht merkt sich den Stopp bis zum nächsten Live-Start. WLED kehrt nach dem Echtzeit-Timeout zu seinem vorherigen Zustand zurück.
+
+## Wiedergabemodus ab 0.6.1
+
+Unter **Stoppen** bzw. **Live starten** wechselt OK den Modus. Die Wahl wird sofort übernommen und lokal gespeichert.
+
+- **Adaptiv** ist voreingestellt. Ohne Medienwiedergabe fordert Randlicht 10 FPS an. Wenn die Karte diesen Modus nicht anbietet, verarbeitet die App jedes dritte Bild des 30-FPS-Streams. Bei Wiedergabe wechselt sie auf 30 FPS.
+- **Kino** schließt im Leerlauf die USB-Aufnahme und schaltet den gesamten WLED-Controller aus. Bei Wiedergabe aktiviert die App WLED und die Aufnahme wieder. Für diese Funktion muss WLED im lokalen Netzwerk per HTTP erreichbar sein.
+- **Dauerbetrieb** verwendet immer 30 FPS, auch in Menüs oder bei Inhalten ohne Ton.
+
+Android meldet über AudioManager.isMusicActive, ob Medienton aktiv ist. Randlicht liest keine Audiodaten. Auch Musik und Videos in Vorschauen können die Aufnahme aktivieren. Kurze Pausen bis etwa 3,5 Sekunden werden überbrückt. Beim Wechsel der USB-Bildrate kann das Licht kurz stehen bleiben.
+
+USB-Arbeit läuft mit Hintergrundpriorität. Die App prüft die erfolgreiche Bildausgabe sekündlich. Bleibt die Rate sechs Messintervalle unter der Hälfte des Sollwerts, öffnet sie die Karte erneut. Dieser Eingriff erfolgt höchstens einmal pro Minute. Bei vier Sekunden ohne erfolgreiche Ausgabe greift weiterhin die Ausfallerkennung.
 
 ## Start und Standby ab 0.6.0
 

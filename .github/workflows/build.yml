@@ -52,7 +52,7 @@ jobs:
 
   macos:
     name: Universal app · Apple Silicon + Intel
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 30
     env:
       MACOSX_DEPLOYMENT_TARGET: "13.0"
@@ -127,7 +127,7 @@ jobs:
   release:
     name: Publish new version
     needs: [windows, macos, android]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[device-test]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency: release-${{ needs.windows.outputs.version }}
