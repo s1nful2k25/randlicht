@@ -1,6 +1,6 @@
 # Randlicht TV · Experimental
 
-Android TV 8+ on ARM, with USB host support. The German TV interface uses native Android views. Rust samples 64 points per LED directly in YUY2 and sends DDP over UDP 4048. Only RGB values and packet headers leave the device. No frame recording, audio capture or screen capture. The illustration is static.
+Android TV 8+ on ARM, with USB host support. The German TV interface uses native Android views. Rust samples 64 points per LED directly in YUY2 and sends DDP over UDP 4048. Only LED data and local WLED power commands are sent. No frame recording, audio capture or screen capture. The illustration is static.
 
 ## Einrichtung
 
@@ -8,9 +8,16 @@ Android TV 8+ on ARM, with USB host support. The German TV interface uses native
 2. Installiere [Randlicht-TV.apk](https://github.com/s1nful2k25/randlicht/releases/latest/download/Randlicht-TV.apk) auf dem Streamer. Öffne Randlicht TV und gib die lokale IPv4-Adresse von WLED ein. Stoppe andere DDP-Sender für denselben Controller.
 3. Stelle die LED-Zahlen aus Sicht des Zuschauers ein. Links und rechts ändern den Wert. Halten beschleunigt die Eingabe. Trage für freie Seiten 0 ein. Alle Ausgänge von WLED bilden eine fortlaufende Kette ab LED 0. Prüfe Richtung und Startpunkt mit **LED-Anordnung testen**. Der Test läuft sieben Sekunden ohne USB.
 4. Wähle **Live starten** und erlaube Kamera- und USB-Zugriff. Prüfe die gemessenen FPS und wechsle mit Home zur Wiedergabe. Die App fordert genau 640 × 480 YUY2 bei 30 FPS an. Nach vier Sekunden ohne erfolgreiche Ausgabe meldet sie einen Fehler. Die FPS zählen vollständige Bilder mit erfolgreichem Netzwerkversand. Sie bestätigen weder wechselnde Bildinhalte noch den Empfang durch WLED.
-5. Die Einstellungen bleiben lokal gespeichert. Stoppe und starte die Ausgabe, um Änderungen anzuwenden. Nach USB-Trennung oder Neustart des Streamers erneut starten. Beim Stoppen endet der DDP-Versand. WLED kehrt nach dem Echtzeit-Timeout zu seinem vorherigen Zustand zurück.
+5. Die Einstellungen bleiben lokal gespeichert. Stoppe und starte die Ausgabe, um Änderungen anzuwenden. Beim manuellen Stoppen endet der DDP-Versand und Randlicht merkt sich den Stopp bis zum nächsten Live-Start. WLED kehrt nach dem Echtzeit-Timeout zu seinem vorherigen Zustand zurück.
 
-USB-Zugriff, Dauerbetrieb im Hintergrund und parallele 4K-Wiedergabe müssen auf dem jeweiligen Streamer geprüft werden. Der PC-Test der Karte allein bestätigt diese Funktionen nicht.
+## Start und Standby ab 0.6.0
+
+Starte nach der ersten Installation oder dem Wechsel von 0.5.0 einmal die Live-Ausgabe. Unter **04 · Start und Standby** sind Autostart, WLED im Standby ausschalten, nach Standby fortsetzen und USB erneut verbinden standardmäßig aktiv. Mit OK lässt sich die Verzögerung in Fünf-Sekunden-Schritten von 0 bis 30 Sekunden einstellen.
+
+- Beim Systemstart und nach Updates kann Randlicht die zuletzt gestartete Ausgabe wieder aufnehmen. Android kann nach einem Neustart oder erneutem Anstecken die USB-Freigabe verlangen. Auf dem getesteten Google TV Streamer mit Android 14 war nach einem Neustart eine Bestätigung erforderlich. Danach lief die Ausgabe ohne Öffnen der App wieder mit 30 FPS.
+- Der Standby des Streamers pausiert die USB-Aufnahme. Nach standardmäßig fünf Sekunden schaltet Randlicht den gesamten WLED-Controller per HTTP über /json/state aus. Beim Aufwachen schaltet es ihn wieder ein. Dazu muss die lokale WLED-API erreichbar sein. Bei einem Stromausfall oder wenn nur der Fernseher ausgeht, erhält der Streamer eventuell kein Standby-Signal.
+- Bei fehlendem Netzwerk wartet die App auf die Verbindung. Bei USB-Trennung sucht sie erneut nach der MS2130. Ein manueller Stopp bleibt über Standby und Neustart erhalten. Zum Fortsetzen **Live starten** wählen. Nach verweigerter USB-Freigabe stoppen und erneut starten.
+- Im Praxistest bestätigte WLED 0.14.4 den Wechsel von DDP zu Aus und zurück. Die Freigaben können je nach Gerät und Android-Version abweichen.
 
 ## Build
 
